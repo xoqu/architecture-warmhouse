@@ -1,0 +1,36 @@
+@startuml
+title Компоненты — Device Service
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+Container_Boundary(device_svc, "Device Service") {
+    Component(api, "Device API", "REST Controller", "REST API: регистрация, инвентаризация, управление устройствами.")
+    Component(cmd_handler, "Command Handler", "Go Service", "Формирует и отправляет команды на устройства (отопление, свет, ворота, камеры).")
+    Component(state_mgr, "Device State Manager", "Go Service", "Отслеживает состояние устройств (online/offline, last seen).")
+    Component(protocol_adapter, "Protocol Adapter", "Go Service", "Адаптеры протоколов партнёров. Расширяем для новых типов датчиков.")
+    Component(registration, "Registration Handler", "Go Service", "Автоматическая регистрация устройств при включении.")
+    Component(repo, "Device Repository", "Go Repository", "Доступ к данным устройств в БД.")
+    Component(event_pub, "Event Publisher", "Go Service", "Публикация событий устройств и телеметрии в Message Broker.")
+    ContainerDb(db, "DataBase", "PostgreSQL", "Общая БД экосистемы.")
+    Container_Ext(broker, "Message Broker", "Kafka / RabbitMQ", "Брокер сообщений.")
+    Container_Ext(iot, "Устройства партнёров", "IoT", "Датчики, реле, камеры, приводы ворот.")
+}
+
+Rel(api, registration, "Регистрирует устройство", "")
+Rel(api, cmd_handler, "Передаёт команду", "")
+Rel(api, state_mgr, "Запрашивает состояние", "")
+Rel(cmd_handler, protocol_adapter, "Отправляет команду через протокол", "")
+Rel(registration, protocol_adapter, "Подтверждает регистрацию", "")
+Rel(protocol_adapter, iot, "Команды / телеметрия", "HTTP")
+Rel(iot, protocol_adapter, "Push-телеметрия, регистрация", "HTTP")
+Rel(state_mgr, repo, "Обновляет состояние", "")
+Rel(registration, repo, "Сохраняет устройство", "")
+Rel(cmd_handler, repo, "Читает метаданные устройства", "")
+Rel(repo, db, "SQL", "")
+Rel(state_mgr, event_pub, "Публикует изменение состояния", "")
+Rel(protocol_adapter, event_pub, "Публикует телеметрию", "")
+Rel(event_pub, broker, "DeviceRegistered, TelemetryReceived", "Async")
+
+@enduml

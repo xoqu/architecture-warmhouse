@@ -1,0 +1,283 @@
+openapi: 3.0.3
+info:
+  title: Telemetry Service API
+  description: API получения показаний датчиков
+  version: 1.0.0
+
+servers:
+  - url: http://telemetry-service:8083/api/v1
+    description: Telemetry Service
+
+paths:
+  /devices/{deviceId}/telemetry/latest:
+    get:
+      summary: Получить последние показания устройства
+      operationId: getLatestTelemetry
+      tags: [Telemetry]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: metric
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Фильтр по показателю (temperature, humidity, state)
+      responses:
+        '200':
+          description: Последние показания
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TelemetryReading'
+              examples:
+                latest:
+                  value:
+                    - id: f1e2d3c4-b5a6-9780-1234-567890abcdef
+                      device_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                      metric: temperature
+                      value: 22.5
+                      recorded_at: '2026-07-04T12:00:00Z'
+                    - id: f2e3d4c5-b6a7-9781-2345-678901bcdefg
+                      device_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                      metric: state
+                      value: 1
+                      recorded_at: '2026-07-04T12:00:00Z'
+        '401':
+          description: Не авторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Устройство не найдено или нет данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /devices/{deviceId}/telemetry:
+    get:
+      summary: Получить историю показаний устройства
+      operationId: getTelemetryHistory
+      tags: [Telemetry]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: metric
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 100
+      responses:
+        '200':
+          description: История показаний
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelemetryHistoryResponse'
+              examples:
+                history:
+                  value:
+                    device_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                    readings:
+                      - id: f1e2d3c4-b5a6-9780-1234-567890abcdef
+                        device_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                        metric: temperature
+                        value: 22.5
+                        recorded_at: '2026-07-04T12:00:00Z'
+                      - id: e1d2c3b4-a5b6-8670-0123-456789abcdef
+                        device_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                        metric: temperature
+                        value: 21.8
+                        recorded_at: '2026-07-04T11:00:00Z'
+                    total: 2
+        '400':
+          description: Некорректные параметры запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Не авторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Устройство не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /houses/{houseId}/telemetry:
+    get:
+      summary: Получить сводку телеметрии по дому
+      operationId: getHouseTelemetry
+      tags: [Telemetry]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: houseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Сводка показаний по всем устройствам дома
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HouseTelemetryResponse'
+              examples:
+                summary:
+                  value:
+                    house_id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+                    devices:
+                      - device_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                        device_name: Датчик отопления гостиная
+                        latest_readings:
+                          - metric: temperature
+                            value: 22.5
+                            recorded_at: '2026-07-04T12:00:00Z'
+        '401':
+          description: Не авторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Нет доступа к дому
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    TelemetryReading:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        device_id:
+          type: string
+          format: uuid
+        metric:
+          type: string
+        value:
+          type: number
+          format: double
+        recorded_at:
+          type: string
+          format: date-time
+
+    TelemetryHistoryResponse:
+      type: object
+      properties:
+        device_id:
+          type: string
+          format: uuid
+        readings:
+          type: array
+          items:
+            $ref: '#/components/schemas/TelemetryReading'
+        total:
+          type: integer
+
+    HouseTelemetryResponse:
+      type: object
+      properties:
+        house_id:
+          type: string
+          format: uuid
+        devices:
+          type: array
+          items:
+            type: object
+            properties:
+              device_id:
+                type: string
+                format: uuid
+              device_name:
+                type: string
+              latest_readings:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    metric:
+                      type: string
+                    value:
+                      type: number
+                    recorded_at:
+                      type: string
+                      format: date-time
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string

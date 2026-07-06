@@ -1,0 +1,26 @@
+@startuml
+title Компоненты — Telemetry Service
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+Container_Boundary(telemetry_svc, "Telemetry Service") {
+    Component(api, "Telemetry API", "REST Controller", "REST API: запрос текущих и исторических показаний.")
+    Component(collector, "Telemetry Collector", "Go Service", "Приём и нормализация данных телеметрии.")
+    Component(aggregator, "Data Aggregator", "Go Service", "Агрегация показаний (среднее, min/max за период).")
+    Component(event_sub, "Event Subscriber", "Go Service", "Подписка на события телеметрии от Device Service.")
+    Component(repo, "Telemetry Repository", "Go Repository", "Запись и чтение показаний датчиков.")
+    ContainerDb(db, "DataBase", "PostgreSQL", "Общая БД экосистемы.")
+    Container_Ext(broker, "Message Broker", "Kafka / RabbitMQ", "Брокер сообщений.")
+}
+
+Rel(event_sub, broker, "TelemetryReceived", "Async")
+Rel(event_sub, collector, "Передаёт данные", "")
+Rel(collector, repo, "Сохраняет показания", "")
+Rel(collector, aggregator, "Передаёт для агрегации", "")
+Rel(aggregator, repo, "Сохраняет агрегаты", "")
+Rel(api, repo, "Запрашивает данные", "")
+Rel(repo, db, "SQL", "")
+
+@enduml

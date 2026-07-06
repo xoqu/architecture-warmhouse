@@ -1,0 +1,103 @@
+@startuml
+title ER-диаграмма — экосистема «Тёплый дом» (To-Be)
+
+skinparam linetype ortho
+skinparam entity {
+  BackgroundColor #FEFECE
+  BorderColor #333333
+}
+
+entity "User" as user {
+  * **id** : UUID <<PK>>
+  --
+  * email : VARCHAR(255)
+  password_hash : VARCHAR(255)
+  full_name : VARCHAR(255)
+  created_at : TIMESTAMP
+  updated_at : TIMESTAMP
+}
+
+entity "House" as house {
+  * **id** : UUID <<PK>>
+  --
+  * user_id : UUID <<FK>>
+  * name : VARCHAR(255)
+  address : VARCHAR(500)
+  created_at : TIMESTAMP
+}
+
+entity "Module" as module {
+  * **id** : UUID <<PK>>
+  --
+  * name : VARCHAR(100)
+  description : TEXT
+  is_active : BOOLEAN
+}
+
+entity "DeviceType" as device_type {
+  * **id** : UUID <<PK>>
+  --
+  * module_id : UUID <<FK>>
+  * name : VARCHAR(100)
+  protocol : VARCHAR(50)
+  description : TEXT
+}
+
+entity "Device" as device {
+  * **id** : UUID <<PK>>
+  --
+  * type_id : UUID <<FK>>
+  * house_id : UUID <<FK>>
+  * serial_number : VARCHAR(100)
+  name : VARCHAR(255)
+  * status : VARCHAR(20)
+  last_seen_at : TIMESTAMP
+  created_at : TIMESTAMP
+}
+
+entity "TelemetryData" as telemetry {
+  * **id** : UUID <<PK>>
+  --
+  * device_id : UUID <<FK>>
+  * metric : VARCHAR(50)
+  * value : DECIMAL
+  * recorded_at : TIMESTAMP
+}
+
+entity "Scenario" as scenario {
+  * **id** : UUID <<PK>>
+  --
+  * house_id : UUID <<FK>>
+  * name : VARCHAR(255)
+  * enabled : BOOLEAN
+  created_at : TIMESTAMP
+}
+
+entity "ScenarioCondition" as condition {
+  * **id** : UUID <<PK>>
+  --
+  * scenario_id : UUID <<FK>>
+  * metric : VARCHAR(50)
+  * operator : VARCHAR(20)
+  * threshold : DECIMAL
+}
+
+entity "ScenarioAction" as action {
+  * **id** : UUID <<PK>>
+  --
+  * scenario_id : UUID <<FK>>
+  * target_device_id : UUID <<FK>>
+  * command : VARCHAR(50)
+}
+
+user ||--o{ house : "владеет (1:N)"
+house ||--o{ device : "содержит (1:N)"
+module ||--o{ device_type : "включает типы (1:N)"
+device_type ||--o{ device : "определяет (1:N)"
+device ||--o{ telemetry : "генерирует (1:N)"
+house ||--o{ scenario : "имеет сценарии (1:N)"
+scenario ||--o{ condition : "содержит условия (1:N)"
+scenario ||--o{ action : "содержит действия (1:N)"
+device ||--o{ action : "целевое устройство (1:N)"
+
+@enduml

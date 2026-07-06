@@ -1,0 +1,378 @@
+openapi: 3.0.3
+info:
+  title: Automation Service API
+  description: API управления сценариями автоматизации «если — то»
+  version: 1.0.0
+
+servers:
+  - url: http://automation-service:8084/api/v1
+    description: Automation Service
+
+paths:
+  /scenarios:
+    post:
+      summary: Создать сценарий автоматизации
+      operationId: createScenario
+      tags: [Scenarios]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateScenarioRequest'
+            examples:
+              heatingScenario:
+                value:
+                  house_id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+                  name: Включить отопление при низкой температуре
+                  enabled: true
+                  conditions:
+                    - metric: temperature
+                      operator: LESS_THAN
+                      threshold: 18.0
+                  actions:
+                    - target_device_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                      command: turnOn
+      responses:
+        '201':
+          description: Сценарий создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Scenario'
+              examples:
+                created:
+                  value:
+                    id: s1c2e3n4-a5r6-7890-ioab-cd1234567890
+                    house_id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+                    name: Включить отопление при низкой температуре
+                    enabled: true
+                    conditions:
+                      - id: c1o2n3d4-e5f6-7890-abcd-ef1234567890
+                        metric: temperature
+                        operator: LESS_THAN
+                        threshold: 18.0
+                    actions:
+                      - id: a1c2t3i4-o5n6-7890-abcd-ef1234567890
+                        target_device_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                        command: turnOn
+                    created_at: '2026-07-04T10:00:00Z'
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Не авторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /scenarios/{scenarioId}:
+    get:
+      summary: Получить сценарий по ID
+      operationId: getScenario
+      tags: [Scenarios]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: scenarioId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Сценарий
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Scenario'
+        '401':
+          description: Не авторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Сценарий не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    patch:
+      summary: Обновить сценарий
+      operationId: updateScenario
+      tags: [Scenarios]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: scenarioId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateScenarioRequest'
+            examples:
+              disable:
+                value:
+                  enabled: false
+      responses:
+        '200':
+          description: Сценарий обновлён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Scenario'
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Сценарий не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      summary: Удалить сценарий
+      operationId: deleteScenario
+      tags: [Scenarios]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: scenarioId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Сценарий удалён
+        '401':
+          description: Не авторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Сценарий не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /houses/{houseId}/scenarios:
+    get:
+      summary: Получить список сценариев дома
+      operationId: listScenariosByHouse
+      tags: [Scenarios]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: houseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Список сценариев
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Scenario'
+              examples:
+                scenarios:
+                  value:
+                    - id: s1c2e3n4-a5r6-7890-ioab-cd1234567890
+                      house_id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+                      name: Включить отопление при низкой температуре
+                      enabled: true
+                      created_at: '2026-07-04T10:00:00Z'
+        '401':
+          description: Не авторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Нет доступа к дому
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    CreateScenarioRequest:
+      type: object
+      required: [house_id, name, conditions, actions]
+      properties:
+        house_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        enabled:
+          type: boolean
+          default: true
+        conditions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScenarioConditionInput'
+        actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScenarioActionInput'
+
+    UpdateScenarioRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        enabled:
+          type: boolean
+        conditions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScenarioConditionInput'
+        actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScenarioActionInput'
+
+    ScenarioConditionInput:
+      type: object
+      required: [metric, operator, threshold]
+      properties:
+        metric:
+          type: string
+        operator:
+          type: string
+          enum: [LESS_THAN, GREATER_THAN, EQUALS]
+        threshold:
+          type: number
+
+    ScenarioActionInput:
+      type: object
+      required: [target_device_id, command]
+      properties:
+        target_device_id:
+          type: string
+          format: uuid
+        command:
+          type: string
+
+    Scenario:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        house_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        enabled:
+          type: boolean
+        conditions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScenarioCondition'
+        actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScenarioAction'
+        created_at:
+          type: string
+          format: date-time
+
+    ScenarioCondition:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        metric:
+          type: string
+        operator:
+          type: string
+        threshold:
+          type: number
+
+    ScenarioAction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        target_device_id:
+          type: string
+          format: uuid
+        command:
+          type: string
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string

@@ -1,0 +1,40 @@
+@startuml
+title Диаграмма контейнеров — экосистема «Тёплый дом» (To-Be)
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_WITH_LEGEND()
+
+Person(user, "Пользователь", "Владелец дома. Самостоятельно подключает устройства, настраивает сценарии, управляет модулями умного дома.")
+
+System_Boundary(warmhouse, "Экосистема «Тёплый дом»") {
+    Container(spa, "Web-приложение", "React, TypeScript", "SPA для самообслуживания: управление устройствами, телеметрия, сценарии.")
+    Container(gateway, "API Gateway", "Kong / Nginx", "Единая точка входа: маршрутизация, аутентификация, rate limiting.")
+    Container(user_svc, "User Service", "Go", "Регистрация, аутентификация, управление домами и правами доступа.")
+    Container(device_svc, "Device Service", "Go", "Регистрация, инвентаризация и жизненный цикл IoT-устройств. Адаптеры протоколов партнёров.")
+    Container(telemetry_svc, "Telemetry Service", "Go", "Сбор, хранение и предоставление показаний датчиков.")
+    Container(automation_svc, "Automation Service", "Go", "Пользовательские сценарии: правила «если — то» между модулями.")
+    Container(broker, "Message Broker", "Kafka / RabbitMQ", "Асинхронный обмен событиями между микросервисами.")
+    ContainerDb(db, "DataBase", "PostgreSQL", "База данных")
+}
+
+System_Ext(iot_devices, "Устройства партнёров", "Датчики, реле, камеры, приводы ворот. Стандартные протоколы: HTTP.")
+
+Rel(user, spa, "Управляет домом, просматривает телеметрию", "HTTPS")
+Rel(spa, gateway, "API-запросы", "HTTPS/REST")
+Rel(gateway, user_svc, "Аутентификация, профиль, дома", "REST")
+Rel(gateway, device_svc, "Регистрация и управление устройствами", "REST")
+Rel(gateway, telemetry_svc, "Запрос телеметрии", "REST")
+Rel(gateway, automation_svc, "Настройка сценариев", "REST")
+Rel(user_svc, db, "Читает/записывает", "SQL")
+Rel(device_svc, db, "Читает/записывает", "SQL")
+Rel(telemetry_svc, db, "Читает/записывает", "SQL")
+Rel(automation_svc, db, "Читает/записывает", "SQL")
+Rel(device_svc, iot_devices, "Отправляет команды, получает телеметрию", "HTTP")
+Rel(iot_devices, device_svc, "Регистрация при включении, push-телеметрия", "HTTP")
+Rel(device_svc, broker, "Публикует события устройств и телеметрии", "Async")
+Rel(telemetry_svc, broker, "Подписывается на телеметрию", "Async")
+Rel(automation_svc, broker, "Подписывается на события, публикует команды", "Async")
+Rel(automation_svc, device_svc, "Выполняет действия сценариев", "REST")
+
+@enduml

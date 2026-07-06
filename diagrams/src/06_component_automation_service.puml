@@ -1,0 +1,30 @@
+@startuml
+title Компоненты — Automation Service
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+Container_Boundary(automation_svc, "Automation Service") {
+    Component(api, "Automation API", "REST Controller", "REST API: создание и управление сценариями «если — то».")
+    Component(engine, "Scenario Engine", "Go Service", "Оценка условий и выполнение действий сценариев.")
+    Component(rule_parser, "Rule Parser", "Go Service", "Парсинг и валидация правил сценариев.")
+    Component(event_sub, "Event Subscriber", "Go Service", "Подписка на события телеметрии и состояния устройств.")
+    Component(device_client, "Device Command Client", "Go Client", "Отправка команд на устройства через Device Service.")
+    Component(repo, "Automation Repository", "Go Repository", "Доступ к данным сценариев.")
+    ContainerDb(db, "DataBase", "PostgreSQL", "Общая БД экосистемы.")
+    Container_Ext(broker, "Message Broker", "Kafka / RabbitMQ", "Брокер сообщений.")
+    Container_Ext(device_svc, "Device Service", "Go", "Управление IoT-устройствами.")
+}
+
+Rel(api, rule_parser, "Валидирует правило", "")
+Rel(api, repo, "CRUD сценариев", "")
+Rel(rule_parser, repo, "Сохраняет сценарий", "")
+Rel(event_sub, broker, "TelemetryReceived, DeviceStateChanged", "Async")
+Rel(event_sub, engine, "Передаёт событие", "")
+Rel(engine, repo, "Загружает активные сценарии", "")
+Rel(engine, device_client, "Выполняет действие сценария", "")
+Rel(device_client, device_svc, "POST /devices/{id}/command", "REST")
+Rel(repo, db, "SQL", "")
+
+@enduml

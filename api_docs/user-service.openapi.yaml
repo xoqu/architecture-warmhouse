@@ -1,0 +1,343 @@
+openapi: 3.0.3
+info:
+  title: User Service API
+  description: API управления пользователями, домами и правами доступа
+  version: 1.0.0
+
+servers:
+  - url: http://user-service:8081/api/v1
+    description: User Service
+
+paths:
+  /auth/login:
+    post:
+      summary: Аутентификация пользователя
+      operationId: login
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            examples:
+              login:
+                value:
+                  email: user@example.com
+                  password: secret123
+      responses:
+        '200':
+          description: Успешная аутентификация
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+              examples:
+                success:
+                  value:
+                    access_token: eyJhbGciOiJIUzI1NiIs...
+                    token_type: Bearer
+                    expires_in: 3600
+                    user:
+                      id: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+                      email: user@example.com
+                      full_name: Иван Петров
+        '401':
+          description: Неверные учётные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidCredentials:
+                  value:
+                    code: INVALID_CREDENTIALS
+                    message: Неверный email или пароль
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /users/me:
+    get:
+      summary: Получить профиль текущего пользователя
+      operationId: getCurrentUser
+      tags: [Users]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Профиль пользователя
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              examples:
+                user:
+                  value:
+                    id: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+                    email: user@example.com
+                    full_name: Иван Петров
+                    created_at: '2026-01-15T10:00:00Z'
+        '401':
+          description: Не авторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /houses:
+    post:
+      summary: Создать дом
+      operationId: createHouse
+      tags: [Houses]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateHouseRequest'
+            examples:
+              create:
+                value:
+                  name: Загородный дом
+                  address: Московская область, д. Лесное, ул. Садовая, 12
+      responses:
+        '201':
+          description: Дом создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/House'
+              examples:
+                created:
+                  value:
+                    id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+                    user_id: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+                    name: Загородный дом
+                    address: Московская область, д. Лесное, ул. Садовая, 12
+                    created_at: '2026-03-01T14:30:00Z'
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Не авторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /houses/{houseId}:
+    get:
+      summary: Получить информацию о доме
+      operationId: getHouse
+      tags: [Houses]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: houseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Информация о доме
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/House'
+              examples:
+                house:
+                  value:
+                    id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+                    user_id: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+                    name: Загородный дом
+                    address: Московская область, д. Лесное, ул. Садовая, 12
+                    created_at: '2026-03-01T14:30:00Z'
+        '401':
+          description: Не авторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Нет доступа к дому
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Дом не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /access/validate:
+    post:
+      summary: Проверить права доступа пользователя к дому
+      operationId: validateAccess
+      tags: [Access]
+      description: Внутренний эндпоинт для других микросервисов
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ValidateAccessRequest'
+            examples:
+              validate:
+                value:
+                  user_id: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+                  house_id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+      responses:
+        '200':
+          description: Результат проверки доступа
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidateAccessResponse'
+              examples:
+                granted:
+                  value:
+                    granted: true
+                denied:
+                  value:
+                    granted: false
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+
+    LoginResponse:
+      type: object
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+          example: Bearer
+        expires_in:
+          type: integer
+        user:
+          $ref: '#/components/schemas/User'
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        full_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    CreateHouseRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+
+    House:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        address:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    ValidateAccessRequest:
+      type: object
+      required: [user_id, house_id]
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        house_id:
+          type: string
+          format: uuid
+
+    ValidateAccessResponse:
+      type: object
+      properties:
+        granted:
+          type: boolean
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string

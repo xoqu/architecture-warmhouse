@@ -1,0 +1,25 @@
+@startuml
+title Компоненты — User Service
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+Container_Boundary(user_svc, "User Service") {
+    Component(api, "User API", "REST Controller", "REST API: регистрация, профиль, управление домами.")
+    Component(auth, "Auth Manager", "Go Service", "Аутентификация (JWT), управление сессиями.")
+    Component(home_mgr, "Home Manager", "Go Service", "Управление домами и привязкой пользователей.")
+    Component(access, "Access Control", "Go Service", "Проверка прав доступа к домам и устройствам.")
+    Component(repo, "User Repository", "Go Repository", "Доступ к данным пользователей и домов.")
+    ContainerDb(db, "DataBase", "PostgreSQL", "Общая БД экосистемы.")
+}
+
+Rel(api, auth, "Login / Register", "")
+Rel(api, home_mgr, "CRUD домов", "")
+Rel(api, access, "ValidateAccess", "")
+Rel(auth, repo, "Читает/записывает пользователей", "")
+Rel(home_mgr, repo, "Читает/записывает дома", "")
+Rel(access, repo, "Проверяет права", "")
+Rel(repo, db, "SQL", "")
+
+@enduml

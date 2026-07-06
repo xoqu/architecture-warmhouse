@@ -1,0 +1,94 @@
+@startuml
+title Диаграмма классов — домен Device Service (регистрация и команды)
+
+skinparam classAttributeIconSize 0
+
+class Device {
+  +UUID id
+  +UUID homeId
+  +String name
+  +DeviceType type
+  +Protocol protocol
+  +DeviceStatus status
+  +DateTime lastSeen
+  +void markOnline()
+  +void markOffline()
+}
+
+enum DeviceType {
+  HEATING_SENSOR
+  HEATING_RELAY
+  LIGHT_SWITCH
+  GATE_ACTUATOR
+  CAMERA
+  GENERIC
+}
+
+enum Protocol {
+  HTTP
+  GENERIC
+}
+
+enum DeviceStatus {
+  ONLINE
+  OFFLINE
+  REGISTERING
+}
+
+class DeviceCommand {
+  +UUID deviceId
+  +String action
+  +Map<String, String> params
+  +CommandResult execute()
+}
+
+class CommandResult {
+  +bool success
+  +String message
+  +DateTime executedAt
+}
+
+interface ProtocolAdapter {
+  +bool supports(Protocol protocol)
+  +CommandResult sendCommand(Device device, DeviceCommand command)
+  +void onTelemetry(TelemetryCallback callback)
+  +Device register(IncomingRegistration request)
+}
+
+class HttpAdapter {
+  -HttpClient client
+  +bool supports(Protocol protocol)
+  +CommandResult sendCommand(Device, DeviceCommand)
+  +Device register(IncomingRegistration)
+}
+
+class GenericAdapter {
+  +bool supports(Protocol protocol)
+  +CommandResult sendCommand(Device, DeviceCommand)
+  +Device register(IncomingRegistration)
+}
+
+class DeviceStateManager {
+  -DeviceRepository repo
+  +void updateState(UUID deviceId, DeviceStatus status)
+  +void handleHeartbeat(UUID deviceId)
+}
+
+class DeviceRepository {
+  +Device findById(UUID id)
+  +void save(Device device)
+  +List<Device> findByHomeId(UUID homeId)
+}
+
+ProtocolAdapter <|.. HttpAdapter
+ProtocolAdapter <|.. GenericAdapter
+Device --> DeviceType
+Device --> Protocol
+Device --> DeviceStatus
+DeviceCommand ..> CommandResult : returns
+HttpAdapter ..> DeviceCommand
+GenericAdapter ..> DeviceCommand
+DeviceStateManager --> DeviceRepository
+DeviceRepository ..> Device : manages
+
+@enduml

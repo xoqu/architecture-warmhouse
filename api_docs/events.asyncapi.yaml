@@ -1,0 +1,175 @@
+asyncapi: 2.6.0
+info:
+  title: Warmhouse Events API
+  description: Асинхронные события между микросервисами через Message Broker
+  version: 1.0.0
+
+servers:
+  kafka:
+    url: kafka://broker:9092
+    protocol: kafka
+    description: Kafka Message Broker
+
+channels:
+  device.registered:
+    publish:
+      summary: Устройство зарегистрировано в системе
+      operationId: publishDeviceRegistered
+      message:
+        $ref: '#/components/messages/DeviceRegistered'
+
+  device.state.changed:
+    publish:
+      summary: Изменилось состояние устройства
+      operationId: publishDeviceStateChanged
+      message:
+        $ref: '#/components/messages/DeviceStateChanged'
+
+  telemetry.received:
+    publish:
+      summary: Получены новые показания датчика
+      operationId: publishTelemetryReceived
+      message:
+        $ref: '#/components/messages/TelemetryReceived'
+    subscribe:
+      summary: Подписка на показания датчиков
+      operationId: subscribeTelemetryReceived
+      message:
+        $ref: '#/components/messages/TelemetryReceived'
+
+components:
+  messages:
+    DeviceRegistered:
+      name: DeviceRegistered
+      title: Device Registered Event
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/DeviceRegisteredPayload'
+      examples:
+        - payload:
+            event_id: evt-001
+            event_type: DeviceRegistered
+            timestamp: '2026-07-04T12:00:00Z'
+            data:
+              device_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+              house_id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+              type_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
+              serial_number: SN-HT-2026-0042
+
+    DeviceStateChanged:
+      name: DeviceStateChanged
+      title: Device State Changed Event
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/DeviceStateChangedPayload'
+      examples:
+        - payload:
+            event_id: evt-002
+            event_type: DeviceStateChanged
+            timestamp: '2026-07-04T12:05:00Z'
+            data:
+              device_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+              house_id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+              status: online
+              state: ON
+
+    TelemetryReceived:
+      name: TelemetryReceived
+      title: Telemetry Received Event
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/TelemetryReceivedPayload'
+      examples:
+        - payload:
+            event_id: evt-003
+            event_type: TelemetryReceived
+            timestamp: '2026-07-04T12:00:00Z'
+            data:
+              device_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+              house_id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+              metric: temperature
+              value: 22.5
+
+  schemas:
+    DeviceRegisteredPayload:
+      type: object
+      required: [event_id, event_type, timestamp, data]
+      properties:
+        event_id:
+          type: string
+        event_type:
+          type: string
+          const: DeviceRegistered
+        timestamp:
+          type: string
+          format: date-time
+        data:
+          type: object
+          required: [device_id, house_id, type_id, serial_number]
+          properties:
+            device_id:
+              type: string
+              format: uuid
+            house_id:
+              type: string
+              format: uuid
+            type_id:
+              type: string
+              format: uuid
+            serial_number:
+              type: string
+
+    DeviceStateChangedPayload:
+      type: object
+      required: [event_id, event_type, timestamp, data]
+      properties:
+        event_id:
+          type: string
+        event_type:
+          type: string
+          const: DeviceStateChanged
+        timestamp:
+          type: string
+          format: date-time
+        data:
+          type: object
+          required: [device_id, house_id, status]
+          properties:
+            device_id:
+              type: string
+              format: uuid
+            house_id:
+              type: string
+              format: uuid
+            status:
+              type: string
+              enum: [online, offline]
+            state:
+              type: string
+
+    TelemetryReceivedPayload:
+      type: object
+      required: [event_id, event_type, timestamp, data]
+      properties:
+        event_id:
+          type: string
+        event_type:
+          type: string
+          const: TelemetryReceived
+        timestamp:
+          type: string
+          format: date-time
+        data:
+          type: object
+          required: [device_id, house_id, metric, value]
+          properties:
+            device_id:
+              type: string
+              format: uuid
+            house_id:
+              type: string
+              format: uuid
+            metric:
+              type: string
+            value:
+              type: number
